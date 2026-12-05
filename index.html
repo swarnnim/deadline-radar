@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101c">
+  <title>Deadline Radar</title>
+  <style>
+    :root { --bg:#0b101c; --panel:#121a2b; --panel2:#18233a; --line:#293652; --text:#edf3ff; --muted:#9ba9c3; --blue:#71a7ff; --green:#4ed39a; --amber:#ffbf58; --red:#ff6d7a; --gray:#76829a; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(850px 480px at 18% -10%,#1d3159 0%,transparent 70%),var(--bg); color:var(--text); font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .wrap { width:min(1080px,calc(100% - 32px)); margin:auto; padding:46px 0 72px; }
+    .eyebrow { color:var(--blue); letter-spacing:.13em; text-transform:uppercase; font-size:.72rem; font-weight:800; margin:0 0 9px; }
+    h1 { margin:0; font-size:clamp(2rem,5vw,3.35rem); letter-spacing:-.055em; line-height:1; }
+    .intro { color:var(--muted); margin:12px 0 27px; max-width:600px; }
+    .summary { display:grid; grid-template-columns:1.4fr 1fr; gap:14px; margin-bottom:24px; }
+    .summary-card,.card { background:linear-gradient(145deg,rgba(27,39,64,.94),rgba(16,24,40,.94)); border:1px solid var(--line); box-shadow:0 14px 40px rgba(0,0,0,.14); border-radius:16px; }
+    .summary-card { padding:19px 21px; }
+    .summary-label { color:var(--muted); font-size:.75rem; font-weight:750; text-transform:uppercase; letter-spacing:.08em; }
+    .next-name { font-size:1.2rem; font-weight:750; margin:5px 0 2px; }
+    .next-meta { color:var(--muted); font-size:.9rem; }
+    .count { font-size:2rem; line-height:1.05; font-weight:800; margin-top:5px; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+    .filters { display:flex; gap:6px; flex-wrap:wrap; }
+    .filter, .ghost, .primary, .icon-btn { border:1px solid var(--line); border-radius:9px; color:var(--text); background:#17233a; padding:8px 12px; font-weight:650; }
+    .filter { color:var(--muted); padding:7px 11px; }
+    .filter.active { color:#07101f; background:var(--blue); border-color:var(--blue); }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .primary { background:var(--blue); border-color:var(--blue); color:#091324; }
+    .ghost:hover,.filter:not(.active):hover,.icon-btn:hover { border-color:#5575a8; background:#202e4a; }
+    .primary:hover { filter:brightness(1.08); }
+    .list { display:grid; gap:10px; }
+    .deadline { position:relative; overflow:hidden; padding:17px 19px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:15px; align-items:center; }
+    .deadline::before { content:""; position:absolute; inset:0 auto 0 0; width:4px; background:var(--state); }
+    .deadline.red { --state:var(--red); }.deadline.amber { --state:var(--amber); }.deadline.green { --state:var(--green); }.deadline.passed { --state:var(--gray); opacity:.72; }
+    .item-top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .item-name { font-size:1.05rem; font-weight:750; }
+    .pill { border-radius:99px; color:var(--state); background:color-mix(in srgb,var(--state) 14%,transparent); border:1px solid color-mix(in srgb,var(--state) 35%,transparent); padding:2px 8px; font-size:.7rem; text-transform:uppercase; font-weight:800; letter-spacing:.055em; }
+    .details { margin:6px 0 0; color:var(--muted); font-size:.88rem; }
+    .item-right { display:flex; flex-direction:column; align-items:flex-end; gap:7px; }
+    .countdown { color:var(--state); font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .row-actions { display:flex; gap:6px; }
+    .mini { color:var(--muted); background:transparent; border:0; padding:2px 4px; font-size:.8rem; text-decoration:none; }
+    .mini:hover { color:var(--text); }
+    .empty { text-align:center; padding:54px 16px; color:var(--muted); }
+    dialog { width:min(540px,calc(100% - 28px)); padding:0; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:0 24px 80px #000a; }
+    dialog::backdrop { background:#030713a8; backdrop-filter:blur(3px); }
+    form { padding:23px; }.form-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:17px; }.form-head h2 { font-size:1.3rem; margin:0; }
+    .close { background:transparent; border:0; color:var(--muted); font-size:1.5rem; line-height:1; padding:3px 6px; }
+    label { display:block; color:var(--muted); font-size:.82rem; font-weight:650; margin:12px 0 5px; }
+    input,select { width:100%; background:#0d1525; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px; outline:none; }
+    input:focus,select:focus { border-color:var(--blue); box-shadow:0 0 0 3px #71a7ff22; }.two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .form-note { color:var(--muted); font-size:.76rem; margin:7px 0 0; }.form-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:20px; }
+    .toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,130px); transition:transform .2s; background:#eaf1ff; color:#0b172b; border-radius:9px; padding:10px 15px; font-weight:700; box-shadow:0 9px 28px #0006; z-index:2; }.toast.show { transform:translate(-50%,0); }
+    @media(max-width:620px) { .wrap { width:min(100% - 22px,1080px); padding-top:30px; }.summary{grid-template-columns:1fr}.deadline{grid-template-columns:1fr}.item-right{align-items:flex-start; flex-direction:row; justify-content:space-between}.two-col{grid-template-columns:1fr}.toolbar{align-items:flex-start; flex-direction:column}.actions{width:100%}.actions button{flex:1}.deadline{padding:15px 17px} }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p class="eyebrow">Student opportunity tracker</p><h1>Deadline Radar</h1>
+    <p class="intro">Keep hackathons, swags, and course milestones in sight—always shown in India Standard Time.</p>
+    <section class="summary" aria-label="Deadline summary"><div class="summary-card"><div class="summary-label">Next deadline</div><div class="next-name" id="nextName">—</div><div class="next-meta" id="nextMeta">No upcoming deadlines</div></div><div class="summary-card"><div class="summary-label">Upcoming deadlines</div><div class="count" id="upcomingCount">0</div><div class="next-meta">across your radar</div></div></section>
+    <section class="toolbar"><div class="filters" aria-label="Filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="hackathon">Hackathons</button><button class="filter" data-filter="swag">Swag</button><button class="filter" data-filter="course">Courses</button></div><div class="actions"><button class="ghost" id="copyBtn">Copy summary</button><button class="ghost" id="exportBtn">Export .ics</button><button class="primary" id="addBtn">+ Add deadline</button></div></section>
+    <section class="list" id="deadlineList" aria-live="polite"></section>
+  </main>
+  <dialog id="deadlineDialog"><form id="deadlineForm" method="dialog"><div class="form-head"><h2 id="formTitle">Add deadline</h2><button type="button" class="close" id="closeDialog" aria-label="Close">×</button></div><input type="hidden" id="deadlineId"><label for="name">Name</label><input id="name" required maxlength="100" placeholder="e.g. Neon Hackathon submission"><div class="two-col"><div><label for="dateTime">Date &amp; time</label><input id="dateTime" type="datetime-local" required></div><div><label for="category">Category</label><select id="category"><option value="hackathon">Hackathon</option><option value="swag">Swag</option><option value="course">Course</option></select></div></div><p class="form-note">This time is interpreted and displayed as IST (Asia/Kolkata).</p><label for="link">Link <span>(optional)</span></label><input id="link" type="url" maxlength="500" placeholder="https://…"><div class="form-actions"><button type="button" class="ghost" id="cancelBtn">Cancel</button><button class="primary" value="submit">Save deadline</button></div></form></dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script>
+    (() => {
+      const KEY = 'deadline-radar-v1';
+      const DEFAULTS = [
+        {id:'kiroween',name:'Kiroween submission',date:'2026-12-05T03:30',category:'hackathon',link:''},
+        {id:'innodata',name:'Innodata screening result',date:'2026-12-14T12:00',category:'course',link:''},
+        {id:'promptwars',name:'PromptWars Finale',date:'2026-12-31T18:00',category:'hackathon',link:''},
+        {id:'swoc',name:'SWOC coding period starts',date:'2027-01-01T00:00',category:'course',link:''}
+      ];
+      let deadlines = load(), filter = 'all', toastTimer;
+      const $ = s => document.querySelector(s), list = $('#deadlineList'), dialog = $('#deadlineDialog'), form = $('#deadlineForm');
+      function load() { try { const stored = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(stored) ? stored : DEFAULTS; } catch { return DEFAULTS; } }
+      function save() { localStorage.setItem(KEY, JSON.stringify(deadlines)); }
+      // Input strings have no timezone; append IST's +05:30 offset to make them unambiguous instants.
+      function instant(d) { return new Date(d.date + ':00+05:30'); }
+      function isUpcoming(d) { return instant(d).getTime() > Date.now(); }
+      function state(d) { const ms = instant(d) - Date.now(); return ms <= 0 ? 'passed' : ms < 86400000 ? 'red' : ms < 604800000 ? 'amber' : 'green'; }
+      function countdown(d) { let left = instant(d) - Date.now(); if (left <= 0) return 'Passed'; const days=Math.floor(left/86400000); left%=86400000; const hrs=Math.floor(left/3600000); left%=3600000; const mins=Math.floor(left/60000); return `${days}d ${hrs}h ${mins}m`; }
+      function formatDate(d) { return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(instant(d)) + ' IST'; }
+      function escapeHTML(v) { const el=document.createElement('span'); el.textContent=v; return el.innerHTML; }
+      function validLink(link) { try { const u=new URL(link); return u.protocol==='http:'||u.protocol==='https:'; } catch { return false; } }
+      function render() {
+        const sorted=[...deadlines].sort((a,b)=>instant(a)-instant(b)); const upcoming=sorted.filter(isUpcoming);
+        $('#upcomingCount').textContent=upcoming.length; $('#nextName').textContent=upcoming[0]?.name || 'All caught up'; $('#nextMeta').textContent=upcoming[0] ? `${formatDate(upcoming[0])} · ${countdown(upcoming[0])} left` : 'No upcoming deadlines';
+        const shown=sorted.filter(d=>filter==='all'||d.category===filter);
+        list.innerHTML=shown.length ? shown.map(d => { const s=state(d), link=validLink(d.link)?`<a class="mini" href="${escapeHTML(d.link)}" target="_blank" rel="noopener">Open ↗</a>`:''; return `<article class="deadline card ${s}"><div><div class="item-top"><span class="item-name">${escapeHTML(d.name)}</span><span class="pill">${escapeHTML(d.category)}</span></div><p class="details">${formatDate(d)}</p></div><div class="item-right"><div class="countdown">${countdown(d)}</div><div class="row-actions">${link}<button class="mini" data-edit="${d.id}">Edit</button><button class="mini" data-delete="${d.id}">Delete</button></div></div></article>`; }).join('') : `<div class="card empty">No ${filter==='all'?'deadlines':filter+' deadlines'} here yet.</div>`;
+      }
+      function toast(message) { $('#toast').textContent=message; $('#toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600); }
+      function openForm(d) { form.reset(); $('#deadlineId').value=d?.id||''; $('#formTitle').textContent=d?'Edit deadline':'Add deadline'; if(d){$('#name').value=d.name;$('#dateTime').value=d.date;$('#category').value=d.category;$('#link').value=d.link||'';} dialog.showModal(); $('#name').focus(); }
+      $('#addBtn').onclick=()=>openForm(); $('#closeDialog').onclick=$('#cancelBtn').onclick=()=>dialog.close();
+      document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render();});
+      list.onclick=e=>{ const id=e.target.dataset.edit||e.target.dataset.delete; if(!id)return; const found=deadlines.find(d=>d.id===id); if(e.target.dataset.edit)openForm(found); else if(confirm(`Delete “${found.name}”?`)){deadlines=deadlines.filter(d=>d.id!==id);save();render();toast('Deadline deleted.');} };
+      form.addEventListener('submit',e=>{ e.preventDefault(); const link=$('#link').value.trim(); if(link&&!validLink(link)){toast('Please enter a valid http(s) link.');return;} const item={id:$('#deadlineId').value||crypto.randomUUID(),name:$('#name').value.trim(),date:$('#dateTime').value,category:$('#category').value,link}; if(!item.name||!item.date)return; const i=deadlines.findIndex(d=>d.id===item.id); if(i>=0)deadlines[i]=item; else deadlines.push(item); save();dialog.close();render();toast(i>=0?'Deadline updated.':'Deadline added.'); });
+      $('#copyBtn').onclick=async()=>{const items=[...deadlines].filter(isUpcoming).sort((a,b)=>instant(a)-instant(b)); const text=items.length?`Deadline Radar — upcoming deadlines\n\n${items.map(d=>`• ${d.name} (${d.category}) — ${formatDate(d)}${d.link?'\n  '+d.link:''}`).join('\n')}`:'Deadline Radar — no upcoming deadlines.'; try { await navigator.clipboard.writeText(text);toast('Upcoming deadlines copied.'); } catch { const ta=document.createElement('textarea');ta.value=text;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();toast('Upcoming deadlines copied.'); } };
+      $('#exportBtn').onclick=()=>{const items=[...deadlines].filter(isUpcoming).sort((a,b)=>instant(a)-instant(b)); if(!items.length){toast('There are no upcoming deadlines to export.');return;} const esc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/,/g,'\\,').replace(/;/g,'\\;').replace(/\n/g,'\\n'); const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''); const utc=d=>instant(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''); const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Deadline Radar//EN','CALSCALE:GREGORIAN',...items.flatMap(d=>['BEGIN:VEVENT',`UID:${d.id}@deadline-radar`,`DTSTAMP:${stamp}`,`DTSTART:${utc(d)}`,`SUMMARY:${esc(d.name)}`,`CATEGORIES:${esc(d.category)}`,d.link?`URL:${esc(d.link)}`:'','END:VEVENT'].filter(Boolean)),'END:VCALENDAR'].join('\r\n'); const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='deadline-radar-upcoming.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Calendar export downloaded.'); };
+      render(); setInterval(render,30000);
+    })();
+  </script>
+</body>
+</html>
